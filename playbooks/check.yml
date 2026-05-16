@@ -1,0 +1,30 @@
+---
+- name: Проверить node_exporter на всех хостах
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Probe node_exporter /metrics
+      ansible.builtin.uri:
+        url: "http://{{ monitoring_host | default(ansible_host) }}:{{ node_exporter_port }}/metrics"
+        status_code: 200
+      register: ne_probe
+
+    - name: Report node_exporter
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} — OK ({{ monitoring_host | default(ansible_host) }}:{{ node_exporter_port }})"
+
+- name: Проверить Prometheus targets
+  hosts: deploy
+  gather_facts: false
+  tasks:
+    - name: Fetch targets from Prometheus API
+      ansible.builtin.uri:
+        url: "http://{{ monitoring_host | default(ansible_host) }}:{{ prometheus_port }}/api/v1/targets"
+        return_content: true
+      register: prom_targets
+
+    - name: Summarize target health
+      ansible.builtin.debug:
+        msg: >-
+          Targets UP:
+          {{ prom_targets.json.data.activeTargets | selectattr('health', 'equalto', 'up') | map(attribute='labels') | map(attribute='instance') | list | join(', ') }}

@@ -1,0 +1,87 @@
+---
+- name: Install prerequisites
+  ansible.builtin.apt:
+    name:
+      - adduser
+      - libfontconfig1
+    state: present
+    update_cache: true
+
+- name: Detect architecture for Grafana package
+  ansible.builtin.set_fact:
+    grafana_deb_arch: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}"
+
+- name: Download Grafana deb package
+  ansible.builtin.get_url:
+    url: "{{ grafana_package_url }}"
+    dest: "/tmp/grafana_{{ grafana_version }}_{{ grafana_deb_arch }}.deb"
+    mode: "0644"
+
+- name: Install Grafana from deb
+  ansible.builtin.apt:
+    deb: "/tmp/grafana_{{ grafana_version }}_{{ grafana_deb_arch }}.deb"
+    state: present
+
+- name: Create dashboards directory
+  ansible.builtin.file:
+    path: "{{ grafana_dashboards_dir }}"
+    state: directory
+    owner: grafana
+    group: grafana
+    mode: "0755"
+
+- name: Deploy Grafana main configuration
+  ansible.builtin.template:
+    src: grafana.ini.j2
+    dest: /etc/grafana/grafana.ini
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Restart grafana
+
+- name: Provision Prometheus datasource
+  ansible.builtin.template:
+    src: datasource-prometheus.yml.j2
+    dest: "{{ grafana_provisioning_dir }}/datasources/prometheus.yml"
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Restart grafana
+
+- name: Provision dashboard provider
+  ansible.builtin.template:
+    src: dashboards-provider.yml.j2
+    dest: "{{ grafana_provisioning_dir }}/dashboards/node_exporter.yml"
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Restart grafana
+
+- name: Install Node Exporter dashboard JSON
+  ansible.builtin.copy:
+    src: node_exporter_dashboard.json
+    dest: "{{ grafana_dashboards_dir }}/node_exporter.json"
+    owner: grafana
+    group: grafana
+    mode: "0644"
+  notify: Restart grafana
+
+- name: Ensure Grafana is started before password reset
+  ansible.builtin.systemd:
+    name: grafana-server
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Set Grafana admin password to match vault
+  ansible.builtin.command:
+    cmd: grafana-cli admin reset-admin-password "{{ grafana_admin_password }}"
+  register: grafana_password_reset
+  changed_when: grafana_password_reset.rc == 0
+  failed_when: grafana_password_reset.rc != 0
+  no_log: true
+
+- name: Restart Grafana after password reset
+  ansible.builtin.systemd:
+    name: grafana-server
+    state: restarted

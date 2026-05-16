@@ -1,0 +1,14 @@
+---
+grafana_version: "11.4.0"
+grafana_deb_arch: amd64
+grafana_package_url: "https://dl.grafana.com/oss/release/grafana_{{ grafana_version }}_{{ grafana_deb_arch }}.deb"
+grafana_http_port: 3000
+grafana_http_addr: "0.0.0.0"
+grafana_provisioning_dir: /etc/grafana/provisioning
+grafana_dashboards_dir: /var/lib/grafana/dashboards
+grafana_admin_user: admin
+grafana_admin_password: "changeme"
+prometheus_datasource_url: "http://127.0.0.1:9090"
+prometheus_port: 9090
+grafana_dashboard_uid: node-exporter-hw11
+grafana_dashboard_title: "Node Exporter (HW11)"

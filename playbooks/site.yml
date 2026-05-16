@@ -1,0 +1,18 @@
+---
+- name: Установить node_exporter на все узлы
+  hosts: all
+  become: true
+  roles:
+    - node_exporter
+
+- name: Установить Prometheus на deploy
+  hosts: deploy
+  become: true
+  roles:
+    - prometheus
+
+- name: Установить Grafana на deploy
+  hosts: deploy
+  become: true
+  roles:
+    - grafana

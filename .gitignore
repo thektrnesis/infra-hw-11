@@ -1,0 +1,5 @@
+inventory/hosts.yml
+group_vars/deploy/vault.yml
+*.retry
+.vault_pass
+.ansible/
