@@ -57,9 +57,10 @@ ansible-playbook playbooks/check.yml --ask-vault-pass
 
 ## Результат
 
-Prometheus
-image.png
-
 Grafana
-image.png
+<img width="1512" height="847" alt="image" src="https://github.com/user-attachments/assets/eeba03c6-d6d6-4f80-a937-377f223d7392" />
+
+Prometheus
+<img width="1512" height="490" alt="image" src="https://github.com/user-attachments/assets/3a398b90-3816-4acf-a2db-4be10996adfb" />
+
 
